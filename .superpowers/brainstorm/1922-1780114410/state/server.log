@@ -1,0 +1,10 @@
+{"type":"server-started","port":62732,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:62732","screen_dir":"/mnt/d/Study/Project/medical_consualtant/.superpowers/brainstorm/1922-1780114410/content","state_dir":"/mnt/d/Study/Project/medical_consualtant/.superpowers/brainstorm/1922-1780114410/state"}
+{"source":"user-event","type":"click","text":"B\n    \n      API 服务 (后端为主)\n      以 RESTful/GraphQL API 为核心，可对接各种前端（Web、小程序、移动端）。本次重点在后端智能问诊引擎。","choice":"api","id":null,"timestamp":1780116067270}
+{"source":"user-event","type":"click","text":"A\n    \n      Web 应用 (前后端分离)\n      完整的 Web 界面，用户在浏览器中输入症状、查看分析结果。前端框架 + 后端 API，支持历史记录、用户管理等完整功能。","choice":"web","id":null,"timestamp":1780116106449}
+{"source":"user-event","type":"click","text":"C\n    \n      CLI + 轻量 Web UI\n      命令行工具为主，配一个简单的 Web 演示界面（如 Streamlit/Gradio）。适合快速原型验证和演示。","choice":"cli","id":null,"timestamp":1780116387420}
+{"source":"user-event","type":"click","text":"B\n    \n      API 服务 (后端为主)\n      以 RESTful/GraphQL API 为核心，可对接各种前端（Web、小程序、移动端）。本次重点在后端智能问诊引擎。","choice":"api","id":null,"timestamp":1780116388641}
+{"source":"user-event","type":"click","text":"A\n    \n      Web 应用 (前后端分离)\n      完整的 Web 界面，用户在浏览器中输入症状、查看分析结果。前端框架 + 后端 API，支持历史记录、用户管理等完整功能。","choice":"web","id":null,"timestamp":1780116389124}
+{"source":"user-event","type":"click","text":"A\n    \n      Agentic RAG\n      Agent 自主规划检索策略，多步迭代，灵活但依赖向量检索质量。适合知识文档量大、检索需求多变的场景。","choice":"agentic","id":null,"timestamp":1780116968485}
+{"source":"user-event","type":"click","text":"B\n    \n      Graph RAG\n      基于医学知识图谱的关系推理，能发现症状间的隐含关联。需要预先构建医学知识图谱，准确性更高但前期工作量大。","choice":"graph","id":null,"timestamp":1780116969267}
+{"source":"user-event","type":"click","text":"A\n    \n      Agentic RAG\n      Agent 自主规划检索策略，多步迭代，灵活但依赖向量检索质量。适合知识文档量大、检索需求多变的场景。","choice":"agentic","id":null,"timestamp":1780117038997}
+{"type":"server-stopped","reason":"idle timeout"}

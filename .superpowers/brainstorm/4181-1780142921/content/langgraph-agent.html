@@ -1,0 +1,107 @@
+<h2>LangGraph Agent 核心设计</h2>
+<p class="subtitle">Agent 是问诊系统的中枢大脑，负责任务规划、工具调用和结果综合</p>
+
+<div class="mockup">
+  <div class="mockup-header">Agent 状态图 (StateGraph)</div>
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.8;font-family:monospace;">
+    <div style="text-align:center;">
+      <span style="background:#4caf50;color:#fff;padding:6px 16px;border-radius:16px;">START</span>
+      <span style="margin:0 8px;">↓</span>
+      <span style="background:#2196f3;color:#fff;padding:6px 16px;border-radius:16px;">analyze_symptoms</span>
+      <span style="margin:0 8px;">实体抽取+意图理解</span>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↓↓</span>
+    </div>
+    <div style="text-align:center;">
+      <span style="background:#ff9800;color:#fff;padding:6px 16px;border-radius:16px;transform:rotate(-5deg);">router</span>
+      <span style="margin:0 8px;">条件路由: 需要哪些知识?</span>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↙&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↘</span>
+    </div>
+    <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+      <span style="background:#9c27b0;color:#fff;padding:6px 12px;border-radius:16px;">search_guidelines</span>
+      <span style="background:#9c27b0;color:#fff;padding:6px 12px;border-radius:16px;">query_cmekg</span>
+      <span style="background:#9c27b0;color:#fff;padding:6px 12px;border-radius:16px;">detect_severity</span>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↘&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↙</span>
+    </div>
+    <div style="text-align:center;">
+      <span style="background:#2196f3;color:#fff;padding:6px 16px;border-radius:16px;">synthesize</span>
+      <span style="margin:0 8px;">综合知识 → 生成回答</span>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↓</span>
+      <span style="background:#f44336;color:#fff;padding:6px 16px;border-radius:16px;">END</span>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>AgentState 数据结构</h3>
+  <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;">class AgentState(TypedDict):
+    messages: List[BaseMessage]       # 对话历史
+    symptoms: str                      # 用户原始症状描述
+    intent: str                        # 分析意图 (初步诊断/用药咨询/急救等)
+    entities: List[Dict]               # 抽取的医学实体 (症状/部位/时长)
+
+    guidelines_docs: List[str]         # 向量检索到的诊疗指南片段
+    cmekg_subgraph: Dict               # 知识图谱查询结果 (关联疾病/药物)
+
+    severity_level: str                # 严重等级: low | medium | high | critical
+    severity_reason: str               # 严重度判断依据
+
+    final_response: str                # 最终回答
+    need_emergency_alert: bool         # 是否触发紧急就医提醒</pre>
+</div>
+
+<div class="section">
+  <h3>Agent 工具定义</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <tr style="background:#f5f5f5;">
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">工具名</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">功能</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">输入</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">输出</th>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">search_guidelines</td>
+      <td style="padding:8px;border:1px solid #ddd;">向量检索诊疗指南中的相关内容</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">query: str, top_k: int</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">List[Document]</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">query_cmekg</td>
+      <td style="padding:8px;border:1px solid #ddd;">查询知识图谱中的症状-疾病-药物关联</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">symptoms: List[str]</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">subgraph: Dict</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">check_severity</td>
+      <td style="padding:8px;border:1px solid #ddd;">规则+LLM双重检测症状严重度</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">symptoms + entities</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">level + reason + alert</td>
+    </tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>Router 路由逻辑</h3>
+  <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;">def router(state: AgentState) -> List[str]:
+    """根据意图和实体决定调用哪些工具"""
+    tools = []
+
+    # 症状分析 → 总是需要诊疗指南
+    tools.append("search_guidelines")
+
+    # 有明确医学实体 → 查询知识图谱获取关联
+    if state["entities"]:
+        tools.append("query_cmekg")
+
+    # 总是检测严重度 (安全第一)
+    tools.append("check_severity")
+
+    return tools</pre>
+</div>

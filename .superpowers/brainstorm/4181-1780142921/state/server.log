@@ -1,0 +1,3 @@
+{"type":"server-started","port":56975,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:56975","screen_dir":"/mnt/d/Study/Project/medical_consualtant/.superpowers/brainstorm/4181-1780142921/content","state_dir":"/mnt/d/Study/Project/medical_consualtant/.superpowers/brainstorm/4181-1780142921/state"}
+{"source":"user-event","type":"click","text":"A\n      \n        Parent Document Retriever (推荐)\n        子chunk 200 tokens + 父文档为完整 Section。子chunk 做向量检索，父文档做 LLM 上下文。药物-禁忌症始终在同一父文档内，层级信息完整保留。","choice":"parent-doc","id":null,"timestamp":1780143982073}
+{"type":"server-stopped","reason":"idle timeout"}

@@ -1,0 +1,120 @@
+<h2>系统架构总览 & 数据流</h2>
+<p class="subtitle">FastAPI + Streamlit 双进程架构，核心问诊引擎与 UI 层解耦</p>
+
+<div class="mockup">
+  <div class="mockup-header">系统架构全景图</div>
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.6;font-family:monospace;">
+    <div style="text-align:center;margin-bottom:16px;">
+      <span style="background:#e8f5e9;padding:6px 14px;border-radius:6px;border:1px solid #4caf50;">🖥 Streamlit UI (端口 8501)</span>
+      <span style="margin:0 8px;">← HTTP →</span>
+      <span style="background:#e3f2fd;padding:6px 14px;border-radius:6px;border:1px solid #2196f3;">⚡ FastAPI 引擎 (端口 8000)</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;">
+      <div style="background:#fafafa;border:1px solid #ddd;border-radius:6px;padding:12px;">
+        <strong style="color:#4caf50;">Streamlit 前端</strong>
+        <div style="margin-top:8px;font-size:12px;">
+          ├── 首页 (对话输入)<br>
+          ├── 分析结果展示<br>
+          ├── 紧急警报横幅<br>
+          └── 历史记录侧边栏
+        </div>
+      </div>
+      <div style="background:#fafafa;border:1px solid #ddd;border-radius:6px;padding:12px;">
+        <strong style="color:#2196f3;">FastAPI 引擎</strong>
+        <div style="margin-top:8px;font-size:12px;">
+          ├── POST /api/consult — 问诊主接口<br>
+          ├── LangGraph Agent 编排<br>
+          ├── RAG 检索引擎<br>
+          ├── LLM 服务适配器<br>
+          └── 严重度检测模块
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;background:#fff3e0;border:1px solid #ff9800;border-radius:6px;padding:12px;">
+      <strong style="color:#e65100;">📦 外部依赖</strong>
+      <div style="font-size:12px;margin-top:6px;">
+        ├── DeepSeek API (主力 LLM)<br>
+        ├── Ollama 本地 (Qwen 1.6B 备用通道)<br>
+        ├── ChromaDB / FAISS (向量库)<br>
+        └── Neo4j (CMeKG 知识图谱)
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mockup" style="margin-top:20px;">
+  <div class="mockup-header">🚀 数据流：一次问诊请求的完整旅程</div>
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.8;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="background:#e8f5e9;padding:4px 10px;border-radius:4px;">1. 用户输入症状</span>
+      <span>→</span>
+      <span style="background:#fff3e0;padding:4px 10px;border-radius:4px;">2. Streamlit → POST /api/consult</span>
+      <span>→</span>
+      <span style="background:#e3f2fd;padding:4px 10px;border-radius:4px;">3. LangGraph Agent 启动</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <span style="background:#e3f2fd;padding:4px 10px;border-radius:4px;">4. Agent 决策: 需要哪些知识?</span>
+      <span>→</span>
+      <span style="background:#f3e5f5;padding:4px 10px;border-radius:4px;">5a. 向量检索 (诊疗指南)</span>
+      <span>+</span>
+      <span style="background:#f3e5f5;padding:4px 10px;border-radius:4px;">5b. 图谱查询 (CMeKG)</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <span style="background:#e3f2fd;padding:4px 10px;border-radius:4px;">6. Agent 检查信息充分性</span>
+      <span>→</span>
+      <span style="background:#fce4ec;padding:4px 10px;border-radius:4px;">7. 严重度检测 (规则+LLM)</span>
+      <span>→</span>
+      <span style="background:#e3f2fd;padding:4px 10px;border-radius:4px;">8. LLM 综合分析生成</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <span style="background:#e3f2fd;padding:4px 10px;border-radius:4px;">9. JSON 响应返回</span>
+      <span>→</span>
+      <span style="background:#e8f5e9;padding:4px 10px;border-radius:4px;">10. Streamlit 渲染结果 + 警报</span>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>项目目录结构</h3>
+  <pre style="background:#1e1e1e;color:#d4d4d4;padding:16px;border-radius:8px;font-size:12px;line-height:1.4;">
+medical_consualtant/
+├── backend/                    # FastAPI 引擎
+│   ├── main.py                # FastAPI 入口, 路由注册
+│   ├── config.py              # 全局配置 (API keys, URLs)
+│   ├── api/
+│   │   └── consult.py         # /api/consult 问诊接口
+│   ├── agent/                  # LangGraph Agent
+│   │   ├── graph.py           # StateGraph 定义, 节点, 边
+│   │   ├── state.py           # AgentState 数据结构
+│   │   └── tools.py           # Agent 工具定义
+│   ├── rag/                    # RAG 检索引擎
+│   │   ├── retriever.py       # 向量检索 (ChromaDB)
+│   │   ├── ingestion.py       # 文档摄入 (诊疗指南PDF)
+│   │   └── kg_connector.py    # CMeKG Neo4j 查询
+│   ├── llm/                    # LLM 服务适配层
+│   │   ├── base.py            # 抽象基类
+│   │   ├── deepseek.py        # DeepSeek API 实现
+│   │   └── ollama.py          # Ollama 本地模型实现
+│   └── severity/               # 严重度检测
+│       ├── rules.py           # 规则引擎 (高危症状关键词)
+│       └── detector.py        # 综合检测器 (规则 + LLM)
+├── frontend/                   # Streamlit UI
+│   ├── app.py                 # Streamlit 主入口
+│   ├── components/
+│   │   ├── chat.py            # 对话输入组件
+│   │   ├── result.py          # 分析结果展示
+│   │   └── alert.py           # 紧急警报横幅
+│   └── api_client.py          # FastAPI 调用封装
+├── data/                       # 数据目录
+│   ├── guidelines/            # 诊疗指南 PDF 文件
+│   ├── vector_store/          # ChromaDB 持久化
+│   └── cmekg/                 # CMeKG 导入脚本 + 数据
+├── scripts/                    # 运维脚本
+│   ├── start.sh               # 一键启动 FastAPI + Streamlit
+│   └── ingest.sh              # 知识库摄入脚本
+├── requirements.txt
+└── README.md
+  </pre>
+</div>

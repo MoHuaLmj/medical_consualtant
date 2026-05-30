@@ -1,0 +1,38 @@
+<h2>系统架构方案对比</h2>
+<p class="subtitle">基于已确认的技术选型：Streamlit 前端 + Agentic RAG + DeepSeek API + 诊疗指南 + CMeKG</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Streamlit 单体架构</h3>
+      <p>全部逻辑写在 Streamlit 应用内，LangGraph Agent、RAG、LLM 调用都内联在同一个进程中。</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优势</h4><ul><li>开发最快，2-3个文件即可跑通</li><li>部署简单，streamlit run 即可</li><li>适合快速原型验证</li></ul></div>
+        <div class="cons"><h4>劣势</h4><ul><li>难以单元测试</li><li>组件耦合，后期重构成本高</li><li>无法单独升级某一模块</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>分层服务 + Streamlit UI (推荐)</h3>
+      <p>将 Agent、RAG、LLM、Severity 抽为独立服务层，Streamlit 仅负责 UI 渲染和用户交互。</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优势</h4><ul><li>每层可独立测试和替换</li><li>LLM 切换 (DeepSeek↔Ollama) 只需改一行配置</li><li>后期可升级为 FastAPI 而不改核心逻辑</li></ul></div>
+        <div class="cons"><h4>劣势</h4><ul><li>初期文件较多 (约15-20个)</li><li>需要定义清晰的接口契约</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>FastAPI + Streamlit 双进程</h3>
+      <p>FastAPI 作为独立 API 服务运行 Agent 引擎，Streamlit 通过 HTTP 调用 API。</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优势</h4><ul><li>前后端彻底解耦</li><li>API 可复用给其他前端</li><li>各自独立扩展部署</li></ul></div>
+        <div class="cons"><h4>劣势</h4><ul><li>需要同时运行两个进程</li><li>增加网络通信开销和调试复杂度</li><li>对于当前阶段过度设计</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>

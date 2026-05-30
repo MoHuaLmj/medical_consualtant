@@ -1,0 +1,103 @@
+<h2>LangGraph Agent 核心设计 (修正版)</h2>
+<p class="subtitle">严重度检测调整到知识检索之后，利用检索到的医学知识更准确判断严重程度</p>
+
+<div class="mockup">
+  <div class="mockup-header">Agent 状态图 (StateGraph) — 修正后流程</div>
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.8;font-family:monospace;">
+    <div style="text-align:center;">
+      <span style="background:#4caf50;color:#fff;padding:6px 16px;border-radius:16px;">START</span>
+      <span style="margin:0 8px;">↓</span>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="background:#2196f3;color:#fff;padding:6px 16px;border-radius:16px;display:inline-block;">Phase 1: analyze_symptoms</span>
+      <div style="font-size:11px;color:#888;margin-top:4px;">实体抽取 + 意图理解</div>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↓↓</span>
+    </div>
+    <div style="text-align:center;">
+      <span style="background:#ff9800;color:#fff;padding:6px 16px;border-radius:16px;display:inline-block;">Phase 2: 知识检索 (并行)</span>
+      <div style="display:flex;justify-content:center;gap:16px;margin-top:8px;">
+        <span style="background:#9c27b0;color:#fff;padding:6px 12px;border-radius:12px;">search_guidelines</span>
+        <span style="background:#9c27b0;color:#fff;padding:6px 12px;border-radius:12px;">query_cmekg</span>
+      </div>
+      <div style="font-size:11px;color:#888;margin-top:4px;">向量检索 + 图谱查询 — 同时进行不依赖</div>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↓↓</span>
+    </div>
+    <div style="text-align:center;">
+      <span style="background:#f44336;color:#fff;padding:6px 16px;border-radius:16px;display:inline-block;">Phase 3: check_severity</span>
+      <div style="font-size:11px;color:#888;margin-top:4px;">规则引擎 + LLM — 基于检索到的医学知识判断严重度</div>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↓</span>
+    </div>
+    <div style="text-align:center;">
+      <span style="background:#2196f3;color:#fff;padding:6px 16px;border-radius:16px;display:inline-block;">Phase 4: synthesize</span>
+      <div style="font-size:11px;color:#888;margin-top:4px;">综合知识 + 严重度 → 生成个性化回答</div>
+    </div>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="margin:0 8px;">↓</span>
+      <span style="background:#4caf50;color:#fff;padding:6px 16px;border-radius:16px;">END</span>
+    </div>
+  </div>
+</div>
+
+<div class="mockup" style="margin-top:20px;">
+  <div class="mockup-header">对比：修正前 vs 修正后</div>
+  <div class="mockup-body" style="padding:16px;font-size:13px;">
+    <div class="split">
+      <div style="background:#fff3e0;padding:12px;border-radius:6px;border-left:4px solid #ff9800;">
+        <strong>❌ 修正前</strong>
+        <div style="font-size:12px;margin-top:6px;font-family:monospace;">
+          router → [检索, 图谱, 严重度] 三者并行
+        </div>
+        <div style="font-size:11px;color:#888;margin-top:4px;">问题：严重度检测缺少医学知识上下文，容易误判</div>
+      </div>
+      <div style="background:#e8f5e9;padding:12px;border-radius:6px;border-left:4px solid #4caf50;">
+        <strong>✅ 修正后</strong>
+        <div style="font-size:12px;margin-top:6px;font-family:monospace;">
+          router → [检索, 图谱] 并行 → 严重度 → 综合
+        </div>
+        <div style="font-size:11px;color:#666;margin-top:4px;">严重度检测可以引用诊疗指南中的危险信号和 CMeKG 中的并发症信息，判断更准确</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>各阶段详细职责</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <tr style="background:#f5f5f5;">
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">Phase</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">节点</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">输入</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">输出</th>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;">1</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">analyze_symptoms</td>
+      <td style="padding:8px;border:1px solid #ddd;">用户原始文本</td>
+      <td style="padding:8px;border:1px solid #ddd;">意图 + 医学实体列表</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;">2</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">search_guidelines<br>query_cmekg</td>
+      <td style="padding:8px;border:1px solid #ddd;">提取的症状实体</td>
+      <td style="padding:8px;border:1px solid #ddd;">诊疗指南片段<br>关联疾病/药物子图</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;">3</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">check_severity</td>
+      <td style="padding:8px;border:1px solid #ddd;">症状 + 检索到的医学知识</td>
+      <td style="padding:8px;border:1px solid #ddd;">严重等级 + 依据 + 是否警报</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;">4</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">synthesize</td>
+      <td style="padding:8px;border:1px solid #ddd;">所有前置信息</td>
+      <td style="padding:8px;border:1px solid #ddd;">完整分析报告 + 建议 + 警报</td>
+    </tr>
+  </table>
+</div>

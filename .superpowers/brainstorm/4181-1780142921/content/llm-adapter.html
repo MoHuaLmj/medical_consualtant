@@ -1,0 +1,112 @@
+<h2>LLM 服务适配层设计</h2>
+<p class="subtitle">适配器模式：DeepSeek API 为主力，Ollama 本地模型为可替换通道，一套接口两个实现</p>
+
+<div class="mockup">
+  <div class="mockup-header">适配器架构</div>
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.8;">
+    <div style="text-align:center;">
+      <div style="background:#f5f5f5;border:2px solid #333;border-radius:8px;padding:12px;display:inline-block;">
+        <strong>LLMService (抽象基类)</strong>
+        <div style="font-size:11px;color:#666;margin-top:4px;">
+          .chat(messages) → str<br>
+          .chat_with_tools(messages, tools) → ToolCall
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:12px;margin-top:12px;">
+      <span>↙</span>
+      <span style="width:60px;"></span>
+      <span>↘</span>
+    </div>
+    <div style="display:flex;justify-content:center;gap:24px;">
+      <div style="background:#e3f2fd;border:1px solid #2196f3;border-radius:8px;padding:12px;text-align:center;flex:1;max-width:220px;">
+        <strong>DeepSeekService</strong>
+        <div style="font-size:11px;color:#666;margin-top:4px;">
+          API: api.deepseek.com<br>
+          Model: deepseek-chat<br>
+          支持: tool_calls ✓<br>
+          主力推理引擎
+        </div>
+      </div>
+      <div style="background:#e8f5e9;border:1px solid #4caf50;border-radius:8px;padding:12px;text-align:center;flex:1;max-width:220px;">
+        <strong>OllamaService</strong>
+        <div style="font-size:11px;color:#666;margin-top:4px;">
+          API: localhost:11434<br>
+          Model: qwen-medical:1.6b<br>
+          支持: tool_calls ✓<br>
+          预留通道 / 降级备选
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>切换方式：一行配置</h3>
+  <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;"># config.py
+LLM_PROVIDER = "deepseek"          # "deepseek" | "ollama"
+
+LLM_CONFIG = {
+    "deepseek": {
+        "api_key": os.getenv("DEEPSEEK_API_KEY"),
+        "base_url": "https://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "temperature": 0.3,
+    },
+    "ollama": {
+        "base_url": "http://localhost:11434/v1",
+        "model": "qwen-medical:1.6b",
+        "temperature": 0.1,
+    }
+}
+
+# 工厂函数
+def get_llm() -> LLMService:
+    cfg = LLM_CONFIG[LLM_PROVIDER]
+    if LLM_PROVIDER == "deepseek":
+        return DeepSeekService(**cfg)
+    else:
+        return OllamaService(**cfg)</pre>
+</div>
+
+<div class="section">
+  <h3>两阶段 LLM 调用策略</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <tr style="background:#f5f5f5;">
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">阶段</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">用途</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">模型</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">需求</th>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">Tool Planning</td>
+      <td style="padding:8px;border:1px solid #ddd;">Agent 决策: 调用哪些工具、如何分解任务</td>
+      <td style="padding:8px;border:1px solid #ddd;">DeepSeek (强推理)</td>
+      <td style="padding:8px;border:1px solid #ddd;">必须支持 function calling</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">Response Gen</td>
+      <td style="padding:8px;border:1px solid #ddd;">综合分析 + 生成健康建议 (长文本)</td>
+      <td style="padding:8px;border:1px solid #ddd;">DeepSeek / 可切换 Ollama</td>
+      <td style="padding:8px;border:1px solid #ddd;">医学知识 + 大 context 窗口</td>
+    </tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>关键设计决策</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;width:16px;">1</td>
+      <td style="padding:8px;border:1px solid #ddd;"><strong>Tool Planning 只用 DeepSeek</strong> — 1.6B 小模型的 function calling 不够可靠，Agent 路由决策需要大模型保证稳定性</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;">2</td>
+      <td style="padding:8px;border:1px solid #ddd;"><strong>Response Gen 可切换</strong> — 综合分析的 context 较大 (指南片段 + 图谱子图)，但推理链相对固定，为 Ollama 模型预留可能性</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;">3</td>
+      <td style="padding:8px;border:1px solid #ddd;"><strong>统一 OpenAI-compatible 接口</strong> — DeepSeek 和 Ollama 都兼容 OpenAI chat/completions 格式，底层用同一套 SDK</td>
+    </tr>
+  </table>
+</div>

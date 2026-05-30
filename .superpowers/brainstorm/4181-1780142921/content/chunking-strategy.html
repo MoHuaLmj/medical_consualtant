@@ -1,0 +1,122 @@
+<h2>医学文档切块策略优化</h2>
+<p class="subtitle">固定 token 切块 → 结构化感知切块，保留医学文档的层级关系和实体关联</p>
+
+<div class="mockup">
+  <div class="mockup-header">问题分析：固定切块的三个致命缺陷</div>
+  <div class="mockup-body" style="padding:16px;font-size:13px;line-height:1.6;">
+    <table style="width:100%;border-collapse:collapse;">
+      <tr style="background:#fff3e0;">
+        <td style="padding:8px;border:1px solid #ddd;width:30px;">❌</td>
+        <td style="padding:8px;border:1px solid #ddd;"><strong>跨块关联断裂</strong><br><small>"阿司匹林" 和其 "禁忌症: 胃溃疡患者禁用" 可能被切到两个不同的 chunk，检索时只能命中一半</small></td>
+      </tr>
+      <tr style="background:#fff3e0;">
+        <td style="padding:8px;border:1px solid #ddd;">❌</td>
+        <td style="padding:8px;border:1px solid #ddd;"><strong>层级结构丢失</strong><br><small>"第二章 → 2.3 节 → 治疗方案 → 一线用药" 的层级信息在平铺切块后完全消失</small></td>
+      </tr>
+      <tr style="background:#fff3e0;">
+        <td style="padding:8px;border:1px solid #ddd;">❌</td>
+        <td style="padding:8px;border:1px solid #ddd;"><strong>表格/结构化数据割裂</strong><br><small>剂量表、检查指标范围等表格数据被切碎，行与列失去对应关系</small></td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <h3>推荐方案：Parent Document Retriever (父文档检索)</h3>
+  <p class="subtitle">小粒度检索 + 大粒度返回，兼顾检索精度和上下文完整性</p>
+</div>
+
+<div class="mockup">
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.8;">
+    <div style="display:flex;align-items:flex-start;justify-content:center;gap:24px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;text-align:center;">
+        <div style="background:#e3f2fd;padding:12px;border-radius:8px;">
+          <strong>📄 原始文档</strong>
+          <div style="font-size:11px;color:#666;margin-top:4px;">高血压诊疗指南 2024</div>
+        </div>
+        <div style="margin:8px 0;">↓</div>
+        <div style="background:#fff3e0;padding:12px;border-radius:8px;">
+          <strong>📑 Section Splitter</strong>
+          <div style="font-size:11px;color:#666;margin-top:4px;">按标题层级切分</div>
+        </div>
+        <div style="margin:8px 0;">↓</div>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;background:#f3e5f5;padding:10px;border-radius:8px;text-align:center;">
+            <strong>🔍 小 Chunk</strong>
+            <div style="font-size:10px;color:#666;margin-top:2px;">~200 tokens<br>存入向量库<br>用于检索匹配</div>
+          </div>
+          <div style="flex:1;background:#e8f5e9;padding:10px;border-radius:8px;text-align:center;">
+            <strong>📋 父文档</strong>
+            <div style="font-size:10px;color:#666;margin-top:2px;">完整 Section<br>存入文档库<br>作为 LLM 上下文</div>
+          </div>
+        </div>
+        <div style="margin:8px 0;">⬇ 检索时 ⬇</div>
+        <div style="background:#fce4ec;padding:12px;border-radius:8px;">
+          <div style="font-size:11px;">query 匹配到小 chunk</div>
+          <div style="font-size:11px;font-weight:bold;">→ 返回其所属的完整父文档 Section</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>切分策略对比</h3>
+  <div class="options">
+    <div class="option" data-choice="parent-doc" onclick="toggleSelect(this)">
+      <div class="letter">A</div>
+      <div class="content">
+        <h3>Parent Document Retriever (推荐)</h3>
+        <p><strong>子chunk 200 tokens + 父文档为完整 Section。</strong>子chunk 做向量检索，父文档做 LLM 上下文。药物-禁忌症始终在同一父文档内，层级信息完整保留。</p>
+      </div>
+    </div>
+    <div class="option" data-choice="semantic" onclick="toggleSelect(this)">
+      <div class="letter">B</div>
+      <div class="content">
+        <h3>Semantic Chunking</h3>
+        <p><strong>按语义边界切分。</strong>用 embedding 相似度检测语义断点，在"话题切换"处切分。自然保留了段落完整性，但无法解决跨节引用问题。</p>
+      </div>
+    </div>
+    <div class="option" data-choice="proposition" onclick="toggleSelect(this)">
+      <div class="letter">C</div>
+      <div class="content">
+        <h3>Proposition-Based (原子事实)</h3>
+        <p><strong>LLM 将文档重写为原子级事实陈述。</strong>每条都是一个自包含的知识单元。"阿司匹林 → 禁忌症 → 胃溃疡" 作为独立命题存储，检索精度最高，但预处理成本高。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Section Splitter 实现要点</h3>
+  <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;">class MedicalSectionSplitter:
+    """感知医学文档层级结构的分割器"""
+
+    def split(self, doc: str) -> List[ParentChunk]:
+        sections = []
+        # 1. 解析文档目录结构 (Heading 层级)
+        toc = self.parse_headings(doc)
+        #    → [("第一章 高血压概述", h1),
+        #       ("1.1 定义与分类", h2),
+        #       ("1.1.1 诊室血压标准", h3), ...]
+
+        # 2. 按最小完整语义单元切分 (最低层级 section)
+        for section in toc:
+            # 3. 每个 section 作为一个父文档
+            parent = ParentChunk(
+                content=section.text,
+                metadata={
+                    "chapter": section.h1_title,
+                    "section": section.h2_title,
+                    "drugs": extract_drugs(section.text),      # 提取药品名
+                    "diseases": extract_diseases(section.text), # 提取疾病名
+                }
+            )
+            # 4. 子chunk 用于检索, 父文档用于上下文
+            child_chunks = parent.split_children(
+                max_tokens=200,
+                overlap_sentences=2    # 句子级 overlap 而非 token 级
+            )
+            sections.append((parent, child_chunks))
+        return sections</pre>
+</div>

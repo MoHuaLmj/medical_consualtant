@@ -1,0 +1,108 @@
+<h2>RAG 检索引擎设计</h2>
+<p class="subtitle">双通道检索：诊疗指南向量检索 + CMeKG 知识图谱查询</p>
+
+<div class="mockup">
+  <div class="mockup-header">通道 A: 诊疗指南向量检索流水线</div>
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.8;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="background:#e3f2fd;padding:6px 12px;border-radius:4px;">📄 PDF 诊疗指南</span>
+      <span>→</span>
+      <span style="background:#fff3e0;padding:6px 12px;border-radius:4px;">🔧 文档解析<br><small>PyMuPDF / Unstructured</small></span>
+      <span>→</span>
+      <span style="background:#f3e5f5;padding:6px 12px;border-radius:4px;">✂️ 文本分块<br><small>512 tokens, 64 overlap</small></span>
+      <span>→</span>
+      <span style="background:#e8f5e9;padding:6px 12px;border-radius:4px;">🧮 Embedding<br><small>BGE-M3 / text2vec</small></span>
+      <span>→</span>
+      <span style="background:#fce4ec;padding:6px 12px;border-radius:4px;">💾 ChromaDB</span>
+    </div>
+
+    <div style="margin-top:16px;font-size:12px;color:#666;text-align:center;">
+      ⬆ 离线摄入 (ingestion.py) &nbsp;&nbsp;|&nbsp;&nbsp; 在线检索 (retriever.py) ⬇
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <span style="background:#e3f2fd;padding:6px 12px;border-radius:4px;">🔍 用户症状 Query</span>
+      <span>→</span>
+      <span style="background:#fff3e0;padding:6px 12px;border-radius:4px;">🧮 同 Embedding 模型</span>
+      <span>→</span>
+      <span style="background:#fce4ec;padding:6px 12px;border-radius:4px;">💾 向量相似度检索 top_k=5</span>
+      <span>→</span>
+      <span style="background:#e8f5e9;padding:6px 12px;border-radius:4px;">📋 返回相关指南片段</span>
+    </div>
+  </div>
+</div>
+
+<div class="mockup" style="margin-top:20px;">
+  <div class="mockup-header">通道 B: CMeKG 知识图谱查询</div>
+  <div class="mockup-body" style="padding:20px;font-size:13px;line-height:1.8;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="background:#e3f2fd;padding:6px 12px;border-radius:4px;">🧬 医学实体<br><small>头痛, 发热, 3天</small></span>
+      <span>→</span>
+      <span style="background:#f3e5f5;padding:6px 12px;border-radius:4px;">📊 Neo4j Cypher<br><small>实体链接 + 子图遍历</small></span>
+      <span>→</span>
+      <span style="background:#e8f5e9;padding:6px 12px;border-radius:4px;">🕸️ 关联子图<br><small>疾病-症状-药物-检查</small></span>
+    </div>
+
+    <div style="margin-top:12px;">
+      <strong style="font-size:12px;">Cypher 查询示例:</strong>
+      <pre style="background:#1e1e1e;color:#d4d4d4;padding:10px;border-radius:6px;font-size:11px;line-height:1.4;margin-top:6px;">MATCH (s:Symptom {name: '头痛'})-[r1]-(d:Disease)-[r2]-(drug:Drug)
+WHERE s.name IN ['头痛', '发热']
+RETURN s, r1, d, r2, drug
+LIMIT 20</pre>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>检索策略：Agent 决策逻辑</h3>
+  <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;">class HybridRetriever:
+    """合并向量检索和图谱查询结果"""
+
+    def retrieve(self, query: str, entities: List[str]) -> Dict:
+        # 1. 向量检索 — 语义匹配诊疗指南
+        guidelines = self.vector_store.similarity_search(
+            query, k=5,
+            filter={"source_type": "guideline"}
+        )
+
+        # 2. 图谱查询 — 结构化关系推理
+        subgraph = self.kg.query(
+            symptoms=entities,
+            max_depth=2,           # 2跳邻居
+            relations=["has_symptom", "has_drug", "needs_exam"]
+        )
+
+        # 3. 去重 + 合并 + 排序
+        return self.merge_and_rank(guidelines, subgraph)</pre>
+</div>
+
+<div class="section">
+  <h3>CMeKG 部署方案建议</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <tr style="background:#f5f5f5;">
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">步骤</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">操作</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">说明</th>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;">1</td>
+      <td style="padding:8px;border:1px solid #ddd;">获取 CMeKG 数据</td>
+      <td style="padding:8px;border:1px solid #ddd;">从 <code>cmekg.pcl.ac.cn</code> 下载三元组 CSV 或 Neo4j dump</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;">2</td>
+      <td style="padding:8px;border:1px solid #ddd;">部署 Neo4j</td>
+      <td style="padding:8px;border:1px solid #ddd;">Docker: <code>docker run -p 7474:7474 -p 7687:7687 neo4j:5</code></td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;">3</td>
+      <td style="padding:8px;border:1px solid #ddd;">导入数据</td>
+      <td style="padding:8px;border:1px solid #ddd;"><code>scripts/import_cmekg.py</code> — 批量导入实体和关系</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;">4</td>
+      <td style="padding:8px;border:1px solid #ddd;">创建索引</td>
+      <td style="padding:8px;border:1px solid #ddd;">在 Symptom, Disease, Drug 节点的 name 字段上建索引</td>
+    </tr>
+  </table>
+</div>

@@ -1,0 +1,80 @@
+<h2>Streamlit 前端设计</h2>
+<p class="subtitle">简洁实用的问诊界面：症状输入 → AI 分析中 → 结果展示 + 紧急警报</p>
+
+<div class="mockup">
+  <div class="mockup-header">页面布局</div>
+  <div class="mockup-body" style="padding:0;font-size:13px;">
+    <div style="background:#1976d2;color:#fff;padding:10px 16px;font-size:14px;">🩺 智能医疗问诊助手</div>
+    <div style="display:flex;min-height:400px;">
+      <div style="width:260px;background:#fafafa;border-right:1px solid #e0e0e0;padding:12px;font-size:12px;">
+        <div class="label">历史记录</div>
+        <div style="background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:8px;margin-top:8px;font-size:11px;">
+          05-30 13:20<br><span style="color:#888;">头痛发烧...</span>
+        </div>
+        <div style="background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:8px;margin-top:6px;font-size:11px;">
+          05-30 10:15<br><span style="color:#888;">胃疼两天...</span>
+        </div>
+      </div>
+      <div style="flex:1;padding:16px;">
+        <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;min-height:300px;">
+          <div style="background:#e3f2fd;padding:10px;border-radius:6px;margin-bottom:12px;font-size:12px;">
+            🤖 <strong>AI 助手</strong>: 请描述您的症状，我会为您进行智能分析...
+          </div>
+          <div style="text-align:center;color:#999;padding:40px;">— 输入症状开始问诊 —</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <input class="mock-input" placeholder="请描述您的症状..." style="flex:1;">
+          <button class="mock-button">发送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>四个核心组件</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <tr style="background:#f5f5f5;">
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">组件</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">文件</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">功能</th>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;">💬 对话输入</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">chat.py</td>
+      <td style="padding:8px;border:1px solid #ddd;">症状输入框 + 补充信息 (年龄/性别/病史) + 发送按钮</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;">📊 结果展示</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">result.py</td>
+      <td style="padding:8px;border:1px solid #ddd;">可能的疾病、健康建议、就医指导、引用来源</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;">🚨 紧急警报</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">alert.py</td>
+      <td style="padding:8px;border:1px solid #ddd;">全宽红色横幅 + 就医建议 + 急救提示，不可忽视</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;">📝 历史侧栏</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">app.py</td>
+      <td style="padding:8px;border:1px solid #ddd;">st.sidebar 展示历史问诊，点击可查看详情</td>
+    </tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>紧急警报状态</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding:0;">
+      <div style="background:#d32f2f;color:#fff;padding:14px 16px;font-size:13px;">
+        🚨 <strong>紧急提醒：您的症状需要立即就医！</strong>
+      </div>
+      <div style="background:#ffebee;padding:14px 16px;font-size:12px;line-height:1.6;">
+        <strong>检测到高危信号：</strong>胸痛持续 + 呼吸困难<br>
+        <strong>建议：</strong>请立即前往最近医院急诊科，或拨打 120<br>
+        <strong>就医前：</strong>保持静止，如有阿司匹林可嚼服300mg（无禁忌症前提下）<br>
+        <span style="color:#999;font-size:11px;">⚠ 本建议仅供参考，不能替代专业医疗诊断</span>
+      </div>
+    </div>
+  </div>
+</div>

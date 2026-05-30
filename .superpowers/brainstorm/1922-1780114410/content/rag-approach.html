@@ -1,0 +1,81 @@
+<h2>RAG 技术选型：Agentic RAG vs Graph RAG</h2>
+<p class="subtitle">两种方案在知识检索方式上有本质区别，直接影响问诊准确性和系统复杂度</p>
+
+<div class="split">
+  <div class="mockup">
+    <div class="mockup-header">方案 A: Agentic RAG</div>
+    <div class="mockup-body" style="padding:16px;font-size:13px;line-height:1.5">
+      <div style="background:#f0f4ff;padding:10px;border-radius:6px;margin-bottom:12px;text-align:center;font-weight:bold;">
+        用户: "我头痛发烧三天了"
+      </div>
+      <div style="border-left:3px solid #4a90d9;padding-left:10px;margin-bottom:10px;">
+        <strong>1. Agent 路由决策</strong><br>
+        <span style="color:#666;">→ 症状分析 + 知识检索 双路并行</span>
+      </div>
+      <div style="border-left:3px solid #4a90d9;padding-left:10px;margin-bottom:10px;">
+        <strong>2. 多步检索</strong><br>
+        <span style="color:#666;">→ 向量检索症状相关文档</span><br>
+        <span style="color:#666;">→ Agent 判断信息是否充分</span><br>
+        <span style="color:#666;">→ 不足则自动补充检索</span>
+      </div>
+      <div style="border-left:3px solid #4a90d9;padding-left:10px;margin-bottom:10px;">
+        <strong>3. Agent 综合</strong><br>
+        <span style="color:#666;">→ 合并多源知识 + LLM 推理</span>
+      </div>
+      <div style="border-left:3px solid #4a90d9;padding-left:10px;">
+        <strong>4. 输出</strong><br>
+        <span style="color:#666;">→ 分析报告 + 建议 + 紧急警报</span>
+      </div>
+    </div>
+  </div>
+  <div class="mockup">
+    <div class="mockup-header">方案 B: Graph RAG</div>
+    <div class="mockup-body" style="padding:16px;font-size:13px;line-height:1.5">
+      <div style="background:#f0f4ff;padding:10px;border-radius:6px;margin-bottom:12px;text-align:center;font-weight:bold;">
+        用户: "我头痛发烧三天了"
+      </div>
+      <div style="border-left:3px solid #e67e22;padding-left:10px;margin-bottom:10px;">
+        <strong>1. 实体抽取</strong><br>
+        <span style="color:#666;">→ 症状=头痛,发烧 | 时长=3天</span>
+      </div>
+      <div style="border-left:3px solid #e67e22;padding-left:10px;margin-bottom:10px;">
+        <strong>2. 知识图谱遍历</strong><br>
+        <span style="color:#666;">头痛 → 关联 → 偏头痛/紧张性头痛</span><br>
+        <span style="color:#666;">发烧 → 关联 → 感染/炎症</span><br>
+        <span style="color:#666;">头痛+发烧 → 社区检测 → 脑膜炎?</span>
+      </div>
+      <div style="border-left:3px solid #e67e22;padding-left:10px;margin-bottom:10px;">
+        <strong>3. 子图检索</strong><br>
+        <span style="color:#666;">→ 提取相关疾病-症状-药物子图</span>
+      </div>
+      <div style="border-left:3px solid #e67e22;padding-left:10px;">
+        <strong>4. 输出</strong><br>
+        <span style="color:#666;">→ 分析报告 + 建议 + 紧急警报</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="agentic" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Agentic RAG</h3>
+      <p>Agent 自主规划检索策略，多步迭代，灵活但依赖向量检索质量。适合知识文档量大、检索需求多变的场景。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="graph" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Graph RAG</h3>
+      <p>基于医学知识图谱的关系推理，能发现症状间的隐含关联。需要预先构建医学知识图谱，准确性更高但前期工作量大。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="hybrid" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>混合方案 (推荐)</h3>
+      <p>Agentic RAG 作为主控路由，底层同时使用向量检索和知识图谱。Agent 根据问题类型选择检索策略，兼顾灵活性和准确性。</p>
+    </div>
+  </div>
+</div>

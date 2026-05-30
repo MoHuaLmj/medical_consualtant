@@ -1,0 +1,85 @@
+<h2>FastAPI 接口设计</h2>
+<p class="subtitle">核心问诊接口 + 辅助接口，Streamlit 通过 HTTP 调用</p>
+
+<div class="section">
+  <h3>API 总览</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <tr style="background:#f5f5f5;">
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">方法</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">路径</th>
+      <th style="padding:8px;text-align:left;border:1px solid #ddd;">说明</th>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;color:#4caf50;">POST</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">/api/consult</td>
+      <td style="padding:8px;border:1px solid #ddd;">问诊主接口 — 症状分析 + 建议生成</td>
+    </tr>
+    <tr style="background:#fafafa;">
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;color:#2196f3;">GET</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">/api/health</td>
+      <td style="padding:8px;border:1px solid #ddd;">健康检查 — 返回各组件状态</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;color:#2196f3;">GET</td>
+      <td style="padding:8px;border:1px solid #ddd;font-family:monospace;">/api/history</td>
+      <td style="padding:8px;border:1px solid #ddd;">查询历史问诊记录 (内存缓存)</td>
+    </tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>核心接口: POST /api/consult</h3>
+  <div class="split">
+    <div>
+      <strong>Request</strong>
+      <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;">{
+  "symptoms": "头痛发烧三天,体温38.5",
+  "age": 35,
+  "gender": "male",
+  "medical_history": ["高血压"],
+  "session_id": "abc123"
+}</pre>
+    </div>
+    <div>
+      <strong>Response</strong>
+      <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;">{
+  "session_id": "abc123",
+  "analysis": {
+    "entities": ["头痛","发热","38.5°C"],
+    "intent": "初步诊断",
+    "possible_conditions": [...],
+    "health_advice": "...",
+    "medical_guidance": "..."
+  },
+  "severity": {
+    "level": "medium",
+    "reason": "...",
+    "emergency_alert": false
+  },
+  "sources": [
+    {"type": "guideline", "ref": "..."},
+    {"type": "cmekg", "ref": "..."}
+  ]
+}</pre>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>流式输出 (SSE) — 可选</h3>
+  <pre style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-size:12px;line-height:1.4;">POST /api/consult/stream
+# 以 Server-Sent Events 流式返回分析过程
+# 前端可实时展示 Agent 各阶段进度
+
+event: phase
+data: {"phase": "analyze_symptoms", "status": "running"}
+
+event: phase
+data: {"phase": "search_guidelines", "status": "running"}
+
+event: severity
+data: {"level": "medium", "emergency": false}
+
+event: complete
+data: {"analysis": {...}, "severity": {...}}</pre>
+</div>

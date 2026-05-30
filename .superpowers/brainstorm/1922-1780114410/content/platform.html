@@ -1,0 +1,26 @@
+<h2>用户交互形式选择</h2>
+<p class="subtitle">智能问诊系统应该以什么形式与用户交互？这决定了整体架构方向。</p>
+
+<div class="options">
+  <div class="option" data-choice="web" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Web 应用 (前后端分离)</h3>
+      <p>完整的 Web 界面，用户在浏览器中输入症状、查看分析结果。前端框架 + 后端 API，支持历史记录、用户管理等完整功能。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="api" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>API 服务 (后端为主)</h3>
+      <p>以 RESTful/GraphQL API 为核心，可对接各种前端（Web、小程序、移动端）。本次重点在后端智能问诊引擎。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="cli" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>CLI + 轻量 Web UI</h3>
+      <p>命令行工具为主，配一个简单的 Web 演示界面（如 Streamlit/Gradio）。适合快速原型验证和演示。</p>
+    </div>
+  </div>
+</div>
