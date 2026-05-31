@@ -90,6 +90,8 @@ class MedicalConsultantGraph:
         }
 
     def _synthesize(self, state: AgentState) -> Dict:
+        history_text = self._format_history(state.messages)
+
         prompt = f"""你是医疗问诊助手。根据以下信息综合分析并给出个性化健康建议。
 
 **患者症状**: {state.symptoms}
@@ -97,7 +99,7 @@ class MedicalConsultantGraph:
 **诊疗指南参考**: {chr(10).join(state.guidelines_docs) if state.guidelines_docs else "暂无相关指南"}
 **知识图谱关联**: {state.cmekg_subgraph}
 **严重度**: {state.severity_level} — {state.severity_reason}
-
+{history_text}
 请给出:
 1. 可能的疾病方向 (列出2-3种可能性)
 2. 健康建议 (生活/饮食/用药提醒)
@@ -108,6 +110,20 @@ class MedicalConsultantGraph:
 请用通俗易懂的中文回答, 分段清晰。"""
         response = self.llm.chat([{"role": "user", "content": prompt}])
         return {"final_response": response}
+
+    def _format_history(self, messages: list) -> str:
+        if not messages or len(messages) <= 2:
+            return ""
+        # Take only the Last 10 messages to keep context manageable
+        recent = messages[-10:]
+        lines = []
+        for m in recent[:-1]:  # Exclude current message
+            role_label = "用户" if m["role"] == "user" else "助手"
+            content = m["content"][:200]
+            lines.append(f"{role_label}: {content}")
+        if lines:
+            return "\n**对话历史**:\n" + "\n".join(lines)
+        return ""
 
     def _get_emergency_note(self, state: AgentState) -> str:
         if state.need_emergency_alert:

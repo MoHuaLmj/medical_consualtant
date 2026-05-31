@@ -13,6 +13,7 @@ class APIClient:
         age: Optional[int] = None,
         gender: Optional[str] = None,
         medical_history: Optional[list] = None,
+        session_id: Optional[str] = None,
     ) -> Dict:
         response = requests.post(
             f"{self.base_url}/api/consult",
@@ -21,6 +22,7 @@ class APIClient:
                 "age": age,
                 "gender": gender,
                 "medical_history": medical_history or [],
+                "session_id": session_id,
             },
             timeout=120,
         )

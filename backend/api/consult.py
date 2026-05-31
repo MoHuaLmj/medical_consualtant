@@ -1,15 +1,15 @@
-# backend/api/consult.py
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from backend.agent.state import AgentState
+from backend.api.session_store import session_store
 
 
 class ConsultRequest(BaseModel):
-    symptoms: str = Field(..., min_length=1, description="症状描述")
+    symptoms: str = Field(..., min_length=1, description="症状或问题描述")
     age: Optional[int] = Field(None, ge=0, le=150, description="年龄")
     gender: Optional[str] = Field(None, pattern="^(male|female|other)$")
     medical_history: List[str] = Field(default_factory=list, description="既往病史")
-    session_id: Optional[str] = Field(None, description="会话ID")
+    session_id: Optional[str] = Field(None, description="会话ID，不传则新建")
 
 
 class ConsultResponse(BaseModel):
@@ -49,6 +49,13 @@ def build_graph():
 async def handle_consult(request: ConsultRequest, graph):
     import uuid
     session_id = request.session_id or str(uuid.uuid4())[:8]
+    session = session_store.get_or_create(
+        session_id=session_id,
+        age=request.age,
+        gender=request.gender,
+        medical_history=[h for h in request.medical_history if h != "无"],
+    )
+    session.add_message("user", request.symptoms)
 
     symptoms_text = request.symptoms
     if request.age:
@@ -58,16 +65,23 @@ async def handle_consult(request: ConsultRequest, graph):
     if request.medical_history:
         symptoms_text += f"，既往病史: {', '.join(request.medical_history)}"
 
-    state = AgentState(symptoms=symptoms_text)
+    state = AgentState(
+        symptoms=symptoms_text,
+        messages=list(session.messages),  # Pass full conversation history
+    )
     compiled = graph.compile()
     result = compiled.invoke(state.__dict__)
+
+    final_response = result.get("final_response", "")
+    session.add_message("assistant", final_response)
 
     return ConsultResponse(
         session_id=session_id,
         analysis={
             "entities": result.get("entities", []),
             "intent": result.get("intent", ""),
-            "health_advice": result.get("final_response", ""),
+            "health_advice": final_response,
+            "conversation_length": len(session.messages),
         },
         severity={
             "level": result.get("severity_level", "low"),
