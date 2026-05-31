@@ -12,12 +12,12 @@ class APIEmbeddingFunction:
     def name(self):
         return self.model
 
-    def __call__(self, texts):
+    def __call__(self, input):
         import json
         import urllib.request
 
         url = f"{self.base_url}/embeddings"
-        payload = json.dumps({"model": self.model, "input": texts, "encoding_format": "float"})
+        payload = json.dumps({"model": self.model, "input": input, "encoding_format": "float"})
         req = urllib.request.Request(
             url,
             data=payload.encode("utf-8"),
