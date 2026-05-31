@@ -30,7 +30,7 @@ def build_graph():
     llm = DeepSeekService(config.llm)
     retriever = HybridRetriever(
         vector_store_dir=config.rag.vector_store_dir,
-        embedding_model=config.rag.embedding_model,
+        config=config.rag,
     )
     kg = KGConnector(
         uri=config.kg.neo4j_uri,

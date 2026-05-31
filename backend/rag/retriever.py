@@ -1,15 +1,52 @@
 from typing import Dict, Optional
 
 
+class APIEmbeddingFunction:
+    """OpenAI-compatible embedding API wrapper (SiliconFlow, etc.)"""
+
+    def __init__(self, api_key: str, base_url: str, model: str):
+        self.api_key = api_key
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+
+    def __call__(self, texts):
+        import json
+        import urllib.request
+
+        url = f"{self.base_url}/embeddings"
+        payload = json.dumps({"model": self.model, "input": texts, "encoding_format": "float"})
+        req = urllib.request.Request(
+            url,
+            data=payload.encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        return [item["embedding"] for item in result["data"]]
+
+
 class HybridRetriever:
-    def __init__(self, vector_store_dir: str, embedding_model: str):
+    def __init__(self, vector_store_dir: str, config):
         import chromadb
-        from chromadb.utils import embedding_functions
 
         self.client = chromadb.PersistentClient(path=vector_store_dir)
-        self.embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
-            model_name=embedding_model
-        )
+
+        if config.embedding_provider == "api":
+            self.embedding_fn = APIEmbeddingFunction(
+                api_key=config.embedding_api_key,
+                base_url=config.embedding_api_base_url,
+                model=config.embedding_model,
+            )
+        else:
+            from chromadb.utils import embedding_functions
+
+            self.embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+                model_name=config.embedding_model
+            )
+
         self.collection = self.client.get_or_create_collection(
             name="medical_guidelines",
             embedding_function=self.embedding_fn,

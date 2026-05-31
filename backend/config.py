@@ -18,7 +18,10 @@ class LLMConfig:
 class RAGConfig:
     guidelines_dir: str = "data/guidelines"
     vector_store_dir: str = "data/vector_store"
+    embedding_provider: Literal["local", "api"] = "api"
     embedding_model: str = "BAAI/bge-m3"
+    embedding_api_key: str = field(default_factory=lambda: os.getenv("EMBEDDING_API_KEY", ""))
+    embedding_api_base_url: str = field(default_factory=lambda: os.getenv("EMBEDDING_API_BASE_URL", "https://api.siliconflow.cn/v1"))
     chunk_size: int = 200
     chunk_overlap_sentences: int = 2
     retrieval_top_k: int = 5
