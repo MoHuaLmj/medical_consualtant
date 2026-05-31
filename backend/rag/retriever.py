@@ -19,19 +19,34 @@ class APIEmbeddingFunction:
         return self._embed(input)
 
     def embed_query(self, input):
-        """ChromaDB 0.5.x interface for query embedding. Accepts str or List[str]."""
-        return self._embed(input)
+        """ChromaDB 0.5.x interface for query embedding. Returns single vector."""
+        if isinstance(input, str):
+            input = [input]
+        return self._embed(input)[0]
 
     def embed_documents(self, input):
-        """ChromaDB 0.5.x interface for document embedding."""
+        """ChromaDB 0.5.x interface for document embedding. Returns list of vectors."""
+        if isinstance(input, str):
+            input = [input]
         return self._embed(input)
 
     def _embed(self, input):
+
+        # Truncate long texts to avoid API payload limits
+        max_chars = 800
+        input = [t[:max_chars] for t in input]
+
+        # Split into sub-batches if too large
+        max_batch = 5
+        results = []
+        for i in range(0, len(input), max_batch):
+            sub = input[i:i + max_batch]
+            results.extend(self._embed_batch(sub))
+        return results
+
+    def _embed_batch(self, input):
         import json
         import urllib.request
-
-        if isinstance(input, str):
-            input = [input]
 
         url = f"{self.base_url}/embeddings"
         payload = json.dumps({"model": self.model, "input": input, "encoding_format": "float"})
@@ -43,9 +58,18 @@ class APIEmbeddingFunction:
                 "Content-Type": "application/json",
             },
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            result = json.loads(resp.read().decode("utf-8"))
-        return [item["embedding"] for item in result["data"]]
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+            return [item["embedding"] for item in result["data"]]
+        except urllib.request.HTTPError as e:
+            if e.code == 413 and len(input) > 1:
+                # Retry one at a time
+                results = []
+                for t in input:
+                    results.extend(self._embed_batch([t]))
+                return results
+            raise
 
 
 class HybridRetriever:
@@ -78,7 +102,8 @@ class HybridRetriever:
         top_k: int = 5,
         kg_data: Optional[Dict] = None,
     ) -> Dict:
-        result = self.collection.query(query_texts=[query], n_results=top_k)
+        query_emb = self.embedding_fn.embed_query(query)
+        result = self.collection.query(query_embeddings=query_emb, n_results=top_k)
         documents = result.get("documents", [[]])[0]
         metadatas = result.get("metadatas", [[]])[0]
 

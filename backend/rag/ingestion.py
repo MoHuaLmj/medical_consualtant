@@ -1,4 +1,3 @@
-# backend/rag/ingestion.py
 import os
 from typing import List
 from backend.rag.splitter import MedicalSectionSplitter
@@ -11,7 +10,6 @@ class DocumentIngestion:
         self.embedding_model = embedding_model
         self.splitter = MedicalSectionSplitter()
         self.chunk_count = 0
-        self._collection = None
 
         os.makedirs(vector_store_dir, exist_ok=True)
 
@@ -25,14 +23,71 @@ class DocumentIngestion:
         ])
 
     def ingest(self) -> int:
+        import chromadb
+        from backend.config import config
+
+        client = chromadb.PersistentClient(path=self.vector_store_dir)
+
+        if config.rag.embedding_provider == "api":
+            from backend.rag.retriever import APIEmbeddingFunction
+            embedding_fn = APIEmbeddingFunction(
+                api_key=config.rag.embedding_api_key,
+                base_url=config.rag.embedding_api_base_url,
+                model=config.rag.embedding_model,
+            )
+        else:
+            from chromadb.utils import embedding_functions
+            embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+                model_name=self.embedding_model,
+            )
+
+        collection = client.get_or_create_collection(
+            name="medical_guidelines",
+            embedding_function=embedding_fn,
+        )
+
         pdfs = self.list_pdfs()
         total_chunks = 0
+        batch_size = 10
 
         for pdf_path in pdfs:
+            filename = os.path.basename(pdf_path)
+            print(f"Processing: {filename} ...")
             text = self._extract_text(pdf_path)
             sections = self.splitter.split(text)
-            for _, children in sections:
-                total_chunks += len(children)
+
+            batch_docs = []
+            batch_metas = []
+            batch_ids = []
+
+            for parent, children in sections:
+                for child_text in children:
+                    if not child_text.strip():
+                        continue
+                    meta = dict(parent.metadata)
+                    meta["source"] = filename
+                    batch_docs.append(child_text)
+                    batch_metas.append(meta)
+                    batch_ids.append(f"{filename}_{total_chunks}")
+                    total_chunks += 1
+
+                    if len(batch_docs) >= batch_size:
+                        collection.add(
+                            documents=batch_docs,
+                            metadatas=batch_metas,
+                            ids=batch_ids,
+                        )
+                        print(f"  {total_chunks} chunks indexed...")
+                        batch_docs = []
+                        batch_metas = []
+                        batch_ids = []
+
+            if batch_docs:
+                collection.add(
+                    documents=batch_docs,
+                    metadatas=batch_metas,
+                    ids=batch_ids,
+                )
 
         self.chunk_count = total_chunks
         return total_chunks

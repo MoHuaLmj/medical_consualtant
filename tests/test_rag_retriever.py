@@ -20,8 +20,10 @@ class TestHybridRetrieverAPI:
         mock_client_cls.assert_called_once()
 
     @patch("chromadb.PersistentClient")
-    def test_retrieve_returns_guidelines(self, mock_client_cls):
+    @patch("backend.rag.retriever.APIEmbeddingFunction.embed_query")
+    def test_retrieve_returns_guidelines(self, mock_embed_query, mock_client_cls):
         from backend.rag.retriever import HybridRetriever
+        mock_embed_query.return_value = [0.1, 0.2, 0.3]
         mock_client = MagicMock()
         mock_collection = MagicMock()
         mock_collection.query.return_value = {
@@ -38,8 +40,10 @@ class TestHybridRetrieverAPI:
         assert len(result["guidelines"]) == 2
 
     @patch("chromadb.PersistentClient")
-    def test_retrieve_empty_store_returns_empty(self, mock_client_cls):
+    @patch("backend.rag.retriever.APIEmbeddingFunction.embed_query")
+    def test_retrieve_empty_store_returns_empty(self, mock_embed_query, mock_client_cls):
         from backend.rag.retriever import HybridRetriever
+        mock_embed_query.return_value = [0.1, 0.2, 0.3]
         mock_client = MagicMock()
         mock_collection = MagicMock()
         mock_collection.query.return_value = {"documents": [[]], "metadatas": [[]]}
@@ -51,8 +55,10 @@ class TestHybridRetrieverAPI:
         assert result == {"guidelines": [], "kg_subgraph": {}}
 
     @patch("chromadb.PersistentClient")
-    def test_retrieve_with_kg_data_merges_results(self, mock_client_cls):
+    @patch("backend.rag.retriever.APIEmbeddingFunction.embed_query")
+    def test_retrieve_with_kg_data_merges_results(self, mock_embed_query, mock_client_cls):
         from backend.rag.retriever import HybridRetriever
+        mock_embed_query.return_value = [0.1, 0.2, 0.3]
         mock_client = MagicMock()
         mock_collection = MagicMock()
         mock_collection.query.return_value = {"documents": [["doc1"]], "metadatas": [[{"ch": "1"}]]}

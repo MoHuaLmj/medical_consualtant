@@ -1,5 +1,10 @@
 # Changelog
 
+## [2026-05-31] - 知识库摄入完成 & 检索修复
+- 类型: feat
+- 描述: 3本医学教材（实用内科学上下册+外科学）摄入 ChromaDB，共 24,637 chunks。修复摄入脚本实际写入 ChromaDB 的问题，添加批量添加、文本截断、413重试机制。修复 HybridRetriever 使用 embed_query 替代 query_texts 解决维度不匹配。
+- 影响: backend/rag/ingestion.py, backend/rag/retriever.py, tests/test_rag_retriever.py
+
 ## [2026-05-31] - 多轮对话支持
 - 类型: feat
 - 描述: 添加多轮对话能力。新增 SessionStore 管理会话历史，Agent 综合分析时注入对话上下文，Streamlit 前端改为 Chat UI 支持连续追问。
