@@ -9,6 +9,9 @@ class APIEmbeddingFunction:
         self.base_url = base_url.rstrip("/")
         self.model = model
 
+    def name(self):
+        return self.model
+
     def __call__(self, texts):
         import json
         import urllib.request
