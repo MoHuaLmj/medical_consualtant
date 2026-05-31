@@ -1,0 +1,40 @@
+from typing import List, Dict, Any
+from openai import OpenAI
+from backend.llm.base import LLMService
+from backend.config import LLMConfig
+
+
+class OllamaService(LLMService):
+    def __init__(self, config: LLMConfig):
+        self.base_url = config.ollama_base_url
+        self.model = config.ollama_model
+        self.temperature = config.temperature
+        self.client = OpenAI(api_key="ollama", base_url=self.base_url)
+
+    def chat(self, messages: List[Dict[str, str]]) -> str:
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            temperature=self.temperature,
+        )
+        return response.choices[0].message.content or ""
+
+    def chat_with_tools(self, messages: List[Dict[str, str]], tools: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            tools=tools,
+            temperature=self.temperature,
+        )
+        choice = response.choices[0]
+        if choice.message.tool_calls:
+            import json
+            return [
+                {
+                    "name": tc.function.name,
+                    "args": json.loads(tc.function.arguments),
+                    "id": tc.id,
+                }
+                for tc in choice.message.tool_calls
+            ]
+        return []
