@@ -2,7 +2,9 @@ from typing import Dict, Optional
 
 
 class APIEmbeddingFunction:
-    """OpenAI-compatible embedding API wrapper (SiliconFlow, etc.)"""
+    """OpenAI-compatible embedding API wrapper (SiliconFlow, etc.)
+    Compatible with ChromaDB >= 0.5.x (embed_query/embed_documents interface).
+    """
 
     def __init__(self, api_key: str, base_url: str, model: str):
         self.api_key = api_key
@@ -13,8 +15,23 @@ class APIEmbeddingFunction:
         return self.model
 
     def __call__(self, input):
+        """Legacy ChromaDB 0.4.x interface."""
+        return self._embed(input)
+
+    def embed_query(self, input):
+        """ChromaDB 0.5.x interface for query embedding. Accepts str or List[str]."""
+        return self._embed(input)
+
+    def embed_documents(self, input):
+        """ChromaDB 0.5.x interface for document embedding."""
+        return self._embed(input)
+
+    def _embed(self, input):
         import json
         import urllib.request
+
+        if isinstance(input, str):
+            input = [input]
 
         url = f"{self.base_url}/embeddings"
         payload = json.dumps({"model": self.model, "input": input, "encoding_format": "float"})
