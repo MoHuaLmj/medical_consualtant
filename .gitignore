@@ -26,3 +26,8 @@ data/vector_store/*
 .superpowers/
 .DS_Store
 .python-version
+
+CLAUDE.md
+CHANGELOG.md
+
+docs
