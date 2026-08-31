@@ -1,5 +1,10 @@
 # Changelog
 
+## [2026-06-03] - 技术实现文档
+- 类型: docs
+- 描述: 为项目所有技术点编写完整实现文档，涵盖整体架构、LangGraph编排、Agent状态管理、工具系统、LLM适配层、RAG摄入流水线、文档分割器、混合检索、Embedding API、知识图谱连接器、严重度检测、多轮对话、API层、前端UI、配置管理、测试策略共16个技术领域。
+- 影响: docs/technical-implementation.md (新)
+
 ## [2026-05-31] - 知识库摄入完成 & 检索修复
 - 类型: feat
 - 描述: 3本医学教材（实用内科学上下册+外科学）摄入 ChromaDB，共 24,637 chunks。修复摄入脚本实际写入 ChromaDB 的问题，添加批量添加、文本截断、413重试机制。修复 HybridRetriever 使用 embed_query 替代 query_texts 解决维度不匹配。
